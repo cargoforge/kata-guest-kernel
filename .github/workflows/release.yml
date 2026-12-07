@@ -1,0 +1,59 @@
+# Builds the guest kernels on a tag like v6.18.67-kata4.4.0 and attaches the
+# tarball and its .sha256 to a GitHub release. Lives in dockerstation's
+# kata-kernel/ and is copied to the public cargoforge/kata-guest-kernel repo,
+# the same way cli/ is copied to cargoforge/cli.
+name: release
+
+on:
+  push:
+    tags: ["v*-kata*"]
+  workflow_dispatch:
+    inputs:
+      kernel:
+        description: 6.18 stable version
+        default: "6.18.67"
+      kata_ref:
+        description: Kata Containers tag whose kernel scripts, patches and configs to use
+        default: "4.4.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            tag=${GITHUB_REF_NAME#v}
+            echo "kernel=${tag%%-kata*}" >>"$GITHUB_OUTPUT"
+            echo "kata_ref=${tag##*-kata}" >>"$GITHUB_OUTPUT"
+          else
+            echo "kernel=${{ inputs.kernel }}" >>"$GITHUB_OUTPUT"
+            echo "kata_ref=${{ inputs.kata_ref }}" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q git curl xz-utils zstd build-essential flex bison bc \
+            libelf-dev libssl-dev yq
+      - name: Build
+        env:
+          KERNEL: ${{ steps.v.outputs.kernel }}
+          KATA_REF: ${{ steps.v.outputs.kata_ref }}
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kata-guest-kernel
+          path: out/*
+      - name: Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" \
+            --notes "Linux ${{ steps.v.outputs.kernel }} guest kernels (plain and dragonball-experimental) built with Kata Containers ${{ steps.v.outputs.kata_ref }}'s kernel scripts. sha256: $(cut -d' ' -f1 out/*.sha256)"
