@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the Kata guest kernels hosts boot (docs/host-bootstrap.md, "Guest
-# kernel") from a newer 6.18 stable release than Kata has published, with
-# Kata's own kernel scripts, patches and config fragments from KATA_REF.
+# Builds Kata guest kernels from a newer 6.18 stable release than Kata has
+# published, with Kata's own kernel scripts, patches and config fragments
+# from KATA_REF.
 #
 #   bash kata-kernel/build.sh                      # 6.18.67 with Kata 4.4.0
 #   KERNEL=6.18.68 bash kata-kernel/build.sh
@@ -11,8 +11,7 @@
 #   kata-guest-kernel-<kernel>-<config version>-amd64.tar.zst.sha256
 # The tarball has the layout of a kata-static release
 # (./opt/kata/share/kata-containers/vmlinu[xz]-<kernel>-<config version>
-# plain and -dragonball-experimental, with config and System.map files), so
-# Settings.provisioning_kata_guest_kernel_url can point at it directly.
+# plain and -dragonball-experimental, with config and System.map files).
 #
 # Kata's build-kernel.sh downloads the kernel from kernel.org and checks it
 # against kernel.org's sha256sums.asc. Needs an x86_64 Debian/Ubuntu box
@@ -65,5 +64,5 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
   --zstd -cf "$OUT/$name" -C "$dest" ./opt
 (cd "$OUT" && sha256sum "$name" >"$name.sha256")
 echo "Built $OUT/$name"
-echo "  kernel version (provisioning_kata_guest_kernel_version): $v"
-echo "  sha256 (provisioning_kata_guest_kernel_sha256): $(cut -d' ' -f1 "$OUT/$name.sha256")"
+echo "  kernel version: $v"
+echo "  sha256: $(cut -d' ' -f1 "$OUT/$name.sha256")"

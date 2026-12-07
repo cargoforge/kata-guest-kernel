@@ -1,24 +1,37 @@
 # Kata guest kernels
 
-Guest kernels for CargoForge's Kata VMs: a newer 6.18 stable release than
-Kata Containers has published, built with Kata's own kernel scripts,
-patches and config fragments. The hosts keep the Kata 3.32.0 runtime and
-boot these kernels (docs/host-bootstrap.md in dockerstation, "Guest kernel").
+Linux guest kernels for [Kata Containers](https://katacontainers.io), built
+from newer 6.18 stable releases than Kata has published, with Kata's own
+kernel build script, patches and config fragments.
 
-`build.sh` builds both flavours (plain for Cloud Hypervisor,
-dragonball-experimental for Dragon Ball) into one tarball laid out like a
-kata-static release, and prints its SHA-256.
+Each release has one tarball, `kata-guest-kernel-<kernel>-<config>-amd64.tar.zst`,
+and its `.sha256`. It is laid out like a kata-static release:
 
-## A new kernel
+```
+./opt/kata/share/kata-containers/vmlinux-<kernel>-<config>
+./opt/kata/share/kata-containers/vmlinuz-<kernel>-<config>
+./opt/kata/share/kata-containers/vmlinux-<kernel>-<config>-dragonball-experimental
+./opt/kata/share/kata-containers/vmlinuz-<kernel>-<config>-dragonball-experimental
+```
 
-1. Tag it: `git tag v6.18.68-kata4.4.0 && git push --tags`. The workflow
-   builds it and attaches `kata-guest-kernel-<version>-amd64.tar.zst` and
-   its `.sha256` to a release.
-2. In dockerstation, set the three `provisioning_kata_guest_kernel_*`
-   settings to the release's URL, the version the tarball's name shows, and
-   its SHA-256.
-3. Run `scripts/host-kata-kernel-update.sh` on each host, then
-   `app.tools.restart_host_deployments`.
+plus the `config-*` and `System.map-*` files for each. The plain kernels are
+for Cloud Hypervisor and QEMU and the `dragonball-experimental` ones are for
+Dragon Ball. They use the same flags as Kata's own x86_64 release.
 
-This folder lives in dockerstation's `kata-kernel/` and is copied here
-(`cp -R kata-kernel/. <this repo>`), like `cli/`.
+## Building
+
+On x86_64 Debian or Ubuntu with `git curl xz-utils zstd build-essential flex
+bison bc libelf-dev libssl-dev yq` installed:
+
+```
+bash build.sh                                   # 6.18.67, Kata 4.4.0 scripts
+KERNEL=6.18.68 KATA_REF=4.4.0 bash build.sh
+```
+
+The output goes to `./out`. The kernel source comes from kernel.org and is
+checked against kernel.org's `sha256sums.asc`.
+
+## Releases
+
+Pushing a tag such as `v6.18.67-kata4.4.0` builds that kernel with that Kata
+release's scripts and publishes the tarball as a GitHub release.

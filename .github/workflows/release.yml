@@ -1,7 +1,5 @@
 # Builds the guest kernels on a tag like v6.18.67-kata4.4.0 and attaches the
-# tarball and its .sha256 to a GitHub release. Lives in dockerstation's
-# kata-kernel/ and is copied to the public cargoforge/kata-guest-kernel repo,
-# the same way cli/ is copied to cargoforge/cli.
+# tarball and its .sha256 to a GitHub release.
 name: release
 
 on:
